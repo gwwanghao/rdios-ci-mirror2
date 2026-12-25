@@ -12,7 +12,7 @@
     "path": "platforms/ios",
     "scheme": "MotoGPS",
     "configuration": "Release",
-    "runner": "macos-15",
+    "runner": "macos-13",
     "extensions": [
       "org.example.motogps.widgets"
     ]
