@@ -94,10 +94,6 @@ struct VehicleInfoView: View {
                     .foregroundStyle(Moto.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("圆屏没有 OBD 口：手机自己连 ELM327 蓝牙盒读数据，再推给圆屏显示。适配器需要支持蓝牙透传（FEF4/FEF5、FEE1/FEE9、FEA1/FEA9、F0F0 等常见通道）。")
-                .font(.footnote)
-                .foregroundStyle(Moto.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .motoCard()
@@ -123,10 +119,6 @@ struct VehicleInfoView: View {
     private var roundFieldsCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             MotoSectionHeader("圆屏显示字段")
-            Text("圆屏设置页 → 车辆信息 → 二级详情里会逐行显示下面勾选的字段。")
-                .font(.footnote)
-                .foregroundStyle(Moto.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
                 ForEach(Array(VehicleField.allCases.enumerated()), id: \.element.id) { index, field in
                     Toggle(isOn: Binding(
@@ -196,10 +188,6 @@ struct VehicleInfoView: View {
                     .foregroundStyle(Moto.onInk)
             }
             .buttonStyle(.plain)
-            Text("燃油类型会影响油耗换算（柴油密度与汽油不同），总里程、累计油量等长期数据会一起保存在本机。")
-                .font(.footnote)
-                .foregroundStyle(Moto.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .motoCard()
@@ -462,10 +450,6 @@ struct VehicleInfoView: View {
                     Divider().opacity(0.35)
                 }
             }
-            Text("油耗优先用 015E（ECU 直读的燃油速率，车厂已做过修正），老车不支持时回退到 0110 空气流量换算：车速积分里程、油耗率积分油量，怠速（车速为 0 且发动机在转）单独记。")
-                .font(.footnote)
-                .foregroundStyle(Moto.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .motoCard()

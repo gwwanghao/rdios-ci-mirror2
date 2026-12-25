@@ -1434,6 +1434,11 @@ BytesResult encode_payload(const T& value) {
     writer.u8(value.branch_road_pct);
     // v8 扩展尾部：极简地图开关。
     writer.u8(value.map_minimal);
+    // v9 扩展尾部：导航页元素位置微调（8 槽 × 有符号 dx/dy 像素，0 = 默认）。
+    for (std::uint8_t i = 0; i < kThemeStyleElementCount; ++i) {
+      writer.u8(static_cast<std::uint8_t>(value.elem_dx[i]));
+      writer.u8(static_cast<std::uint8_t>(value.elem_dy[i]));
+    }
   } else if constexpr (std::is_same_v<T, MapScene>) {
     writer.u8(static_cast<std::uint8_t>(value.coordinate_system));
     writer.u32(value.scene_revision);
@@ -2336,6 +2341,15 @@ MessageResult decode_theme_style(ByteView payload) {
     // v8 扩展尾部：可选，旧版手机缺这个字节按 0 = 正常地图处理。
     if (reader.ok() && reader.remaining() >= 1) {
       value.map_minimal = reader.u8();
+    }
+    // v9 扩展尾部：可选，导航页元素位置微调，按 (dx, dy) 成对读，与编码侧
+    // 一致。旧包缺这些字节时保持 0 = 固件默认位置。
+    for (std::uint8_t i = 0; i < kThemeStyleElementCount; ++i) {
+      if (!reader.ok() || reader.remaining() < 2) {
+        break;
+      }
+      value.elem_dx[i] = static_cast<std::int8_t>(reader.u8());
+      value.elem_dy[i] = static_cast<std::int8_t>(reader.u8());
     }
     reader.require_end();
   }

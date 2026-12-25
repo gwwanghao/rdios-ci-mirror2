@@ -48,8 +48,6 @@ struct ActionCameraSettingsView: View {
                         if camera.snapshot.phase == .disconnected || camera.snapshot.phase == .unavailable {
                             Button("重新连接", action: camera.retryConnection)
                         }
-                    } footer: {
-                        Text("请在 iPhone 的 Wi-Fi 设置中加入相机热点，再返回 roundDisplay。")
                     }
                 }
                 Section {
@@ -168,10 +166,6 @@ struct ActionCameraSettingsView: View {
                         }
                     }
                 }
-            }
-        } footer: {
-            if !camera.snapshot.telemetryConnected {
-                Text("保持相机开机，在列表中选择相机。首次连接需在相机上确认配对。")
             }
         }
     }

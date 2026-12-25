@@ -39,8 +39,8 @@ struct RoundDisplayPages: Codable, Equatable {
     var order = RoundDisplayPage.allCases
     var hidden: Set<RoundDisplayPage> = []
 
-    /// 已下线的页面：照片轮播已从 App 移除，始终不展示、不下发到圆屏。
-    static let retiredPages: Set<RoundDisplayPage> = [.carousel]
+    /// 已下线的页面：照片轮播、表情都已从 App 移除，始终不展示、不下发到圆屏。
+    static let retiredPages: Set<RoundDisplayPage> = [.carousel, .face]
 
     /// 生效的隐藏集合 = 用户隐藏 ∪ 已下线页面。
     private var effectiveHidden: Set<RoundDisplayPage> {
@@ -2754,7 +2754,13 @@ final class AppModel: ObservableObject {
                 if let failure = error as? AmapDirectError {
                     self.failRoutePreview(failure.localizedDescription)
                 } else {
-                    self.failRoutePreview("路线规划失败，请检查网络后重试")
+                    // 以前一律说「检查网络」，解码类失败（例如某个字段类型变了）
+                    // 也会被误判成断网，把真实原因带上才好排查。
+                    let reason = error.localizedDescription
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.failRoutePreview(reason.isEmpty
+                        ? "路线规划失败，请检查网络后重试"
+                        : "路线规划失败：\(reason)")
                 }
             }
         }

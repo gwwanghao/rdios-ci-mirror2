@@ -114,6 +114,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) BOOL branchRoadExplicit;    // 是否显式设置支路网范围
 /// v8 扩展：极简地图（只画路线 + 沿途路口交叉带）。
 @property(nonatomic) uint8_t mapMinimal;         // 0 正常地图 / 1 极简地图
+/// v9 扩展：导航页元素位置微调。数组下标与 hideMask 的位一致，单位像素，
+/// 桥接层钳到 ±80；nil 或长度不足一律按 0（固件默认位置）处理。
+@property(nonatomic, copy, nullable) NSArray<NSNumber *> *elemDx;
+@property(nonatomic, copy, nullable) NSArray<NSNumber *> *elemDy;
 @end
 
 @interface MotoBLEMediaLyricsInput : NSObject

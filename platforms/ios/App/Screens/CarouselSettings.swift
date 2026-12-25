@@ -547,8 +547,6 @@ struct CarouselSettingsView: View {
                 }
             } header: {
                 Text("轮播切换动画")
-            } footer: {
-                Text("切换槽位时的过渡效果，同步后生效。")
             }
 
             Section {
@@ -570,8 +568,6 @@ struct CarouselSettingsView: View {
                 }
             } header: {
                 Text("轮播内容（最多 5 个）")
-            } footer: {
-                Text("每个槽位可以放一张照片或一段不超过 5 秒的视频；视频在手机上抽帧后发到圆屏播放。圆屏左右滑到「轮播」页即可看到。")
             }
 
             Section {
@@ -594,12 +590,6 @@ struct CarouselSettingsView: View {
                     Text(syncError)
                         .font(.footnote)
                         .foregroundStyle(Moto.critical)
-                }
-            } footer: {
-                if !model.device.supportsCarousel {
-                    Text("当前固件不支持照片轮播，请先更新固件。")
-                } else {
-                    Text("连接圆屏后也会自动同步；上传大视频时导航数据优先传输，请耐心等待。")
                 }
             }
         }

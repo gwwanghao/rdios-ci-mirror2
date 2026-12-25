@@ -278,8 +278,6 @@ struct MapDownloadsContent: View {
                     .accessibilityIdentifier("map-download-shaanxi")
                 } header: {
                     Text("下载离线地图")
-                } footer: {
-                    Text("内置数据无需联网，下载后即使没有网络也能在圆屏上显示道路。")
                 }
                 Section {
                     HStack(spacing: 14) {
@@ -289,8 +287,6 @@ struct MapDownloadsContent: View {
                             Text(store.statusText).font(.subheadline).foregroundStyle(Moto.inkSecondary)
                         }
                     }
-                } footer: {
-                    Text("驾驶时自动加载圆屏周边的道路和建筑。网络不可用时，使用已下载的地图。")
                 }
                 Section {
                     NavigationLink {
@@ -315,10 +311,6 @@ struct MapDownloadsContent: View {
                         .disabled(store.isDownloading || planningRoute)
                         .accessibilityIdentifier("map-download-route")
                     }
-                } footer: {
-                    Text(store.isOnlineConfigured
-                         ? "跨市长途驾驶可先规划路线，只保存沿途约一公里范围的底图。离线底图不包含实时路况，规划新路线仍需要网络。"
-                         : "全国城市路网来自 OpenStreetMap（© OpenStreetMap contributors），无需自建地图服务；陕西全省已内置，可离线直接使用。")
                 }
                 downloadStatus(store)
                 if let planningError {
@@ -358,13 +350,11 @@ struct MapDownloadsContent: View {
                 Section {
                     Button("清理自动缓存") { store.clearTemporaryCache() }
                         .disabled(store.isDownloading)
-                } footer: {
-                    Text("保留手动下载的地图。自动缓存最多 128 MB，手动下载最多 512 MB；城市与路线共用的数据只保存一份。OpenStreetMap 下载中断时，请删除后重新下载。")
                 }
                 Section {
                     Link("© OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
                     Link("Protomaps 地图数据", destination: URL(string: "https://protomaps.com")!)
-                } footer: { Text("建筑和道路的完整程度取决于当地地图数据。") }
+                }
             }
             .listStyle(.insetGrouped)
             .motoCanvas()
@@ -581,10 +571,6 @@ private struct MapCityDownloadView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityLabel("\(city.name)离线地图下载范围")
                 LabeledContent("下载区域", value: city.detail)
-            } footer: {
-                Text(bundled
-                     ? "该区域路网已内置在 App 中，保存后无需网络即可使用。"
-                     : "蓝框内的道路和建筑将保存在手机。范围覆盖所选城市或区县，边缘可能包括部分相邻地区。")
             }
             Section {
                 if let errorMessage { Text(errorMessage).foregroundStyle(.secondary) }
@@ -597,10 +583,6 @@ private struct MapCityDownloadView: View {
                 }
                 .disabled(bundled ? false : (tiles.isEmpty || store.isDownloading))
                 .accessibilityIdentifier("map-city-start-download")
-            } footer: {
-                Text(bundled
-                     ? "内置路网不会占用额外存储，也不需要移动网络。"
-                     : "建议连接 Wi-Fi 下载，实际大小会随当地道路和建筑数量变化。范围过大时，可搜索具体区县。")
             }
             downloadStatus(store)
         }
@@ -642,8 +624,6 @@ private struct NationwideCityDownloadView: View {
                     .accessibilityLabel("\(district.name)离线地图下载范围")
                 LabeledContent("城市", value: district.name)
                 LabeledContent("下载范围", value: "中心约 10 × 10 公里")
-            } footer: {
-                Text("路网来自 OpenStreetMap（© OpenStreetMap contributors），下载后无需网络。市中心以外可再搜索并下载具体区县。")
             }
             Section {
                 Button("下载城市路网") {
@@ -655,8 +635,6 @@ private struct NationwideCityDownloadView: View {
                 }
                 .disabled(store.isDownloading)
                 .accessibilityIdentifier("map-osm-city-start-download")
-            } footer: {
-                Text("建议连接 Wi-Fi。离线包只包含道路名称和几何，不含实时路况；需要更新时可删除后重新下载。")
             }
             downloadStatus(store)
         }

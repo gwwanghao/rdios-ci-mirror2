@@ -693,13 +693,15 @@ struct AmapRoutePayload: Decodable {
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            distance = try container.decodeIfPresent(String.self, forKey: .distance)
-            duration = try container.decodeIfPresent(String.self, forKey: .duration)
+            // 12-25（需求 4）：骑行接口的 distance/duration 实测也是数字，
+            // 一律走宽容读取；steps 结构意外时只丢步骤，不要把整条路线判死。
+            distance = AmapLoose.firstText([.distance], in: container)
+            duration = AmapLoose.firstText([.duration], in: container)
             polyline = try container.decodeIfPresent(String.self, forKey: .polyline)
-            steps = try container.decodeIfPresent([Step].self, forKey: .steps)
-            cost = try container.decodeIfPresent(Cost.self, forKey: .cost)
-            pathID = try container.decodeIfPresent(String.self, forKey: .pathID)
-            id = try container.decodeIfPresent(String.self, forKey: .id)
+            steps = (try? container.decodeIfPresent([Step].self, forKey: .steps)) ?? nil
+            cost = (try? container.decodeIfPresent(Cost.self, forKey: .cost)) ?? nil
+            pathID = AmapLoose.firstText([.pathID], in: container)
+            id = AmapLoose.firstText([.id], in: container)
             // The three extras below are only partly documented, so a wrong
             // JSON scalar type must degrade to "no data" instead of throwing the
             // whole route response away.
@@ -736,11 +738,13 @@ struct AmapRoutePayload: Decodable {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             instruction = try container.decodeIfPresent(String.self, forKey: .instruction)
             roadName = try container.decodeIfPresent(String.self, forKey: .roadName)
-            stepDistance = try container.decodeIfPresent(String.self, forKey: .stepDistance)
+            // 实测：driving/walking 的 step_distance 是字符串，bicycling 是 JSON 数字，
+            // 用严格 String 解码会让整份路线规划直接失败。
+            stepDistance = AmapLoose.firstText([.stepDistance], in: container)
             polyline = try container.decodeIfPresent(String.self, forKey: .polyline)
-            cost = try container.decodeIfPresent(Cost.self, forKey: .cost)
-            navi = try container.decodeIfPresent(Navi.self, forKey: .navi)
-            tmcs = try container.decodeIfPresent([Tmc].self, forKey: .tmcs)
+            cost = (try? container.decodeIfPresent(Cost.self, forKey: .cost)) ?? nil
+            navi = (try? container.decodeIfPresent(Navi.self, forKey: .navi)) ?? nil
+            tmcs = (try? container.decodeIfPresent([Tmc].self, forKey: .tmcs)) ?? nil
             // An undocumented shape (for example an object instead of an array)
             // must not fail the whole route, so the list is decoded leniently.
             cameras = (try? container.decodeIfPresent([Camera].self, forKey: .cameras)) ?? nil
@@ -823,7 +827,7 @@ struct AmapRoutePayload: Decodable {
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            duration = try container.decodeIfPresent(String.self, forKey: .duration)
+            duration = AmapLoose.firstText([.duration], in: container)
             // Some responses publish the count as a JSON number.
             trafficLights = AmapLoose.firstText([.trafficLights], in: container)
         }
@@ -843,17 +847,11 @@ struct AmapRoutePayload: Decodable {
 
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            let primaryDistance = try container.decodeIfPresent(String.self, forKey: .distance)
-            let alternateDistance = try container.decodeIfPresent(String.self, forKey: .distanceAlt)
-            distance = primaryDistance ?? alternateDistance
-
-            let primaryStatus = try container.decodeIfPresent(String.self, forKey: .status)
-            let alternateStatus = try container.decodeIfPresent(String.self, forKey: .statusAlt)
-            status = primaryStatus ?? alternateStatus
-
-            let primaryPolyline = try container.decodeIfPresent(String.self, forKey: .polyline)
-            let alternatePolyline = try container.decodeIfPresent(String.self, forKey: .polylineAlt)
-            polyline = primaryPolyline ?? alternatePolyline
+            // 有的响应输出 distance/status/polyline，有的输出 tmc_* 前缀，且字符串与
+            // 数字混用；两个键名一起按宽容方式读，读不到就当这一段没有路况。
+            distance = AmapLoose.firstText([.distance, .distanceAlt], in: container)
+            status = AmapLoose.firstText([.status, .statusAlt], in: container)
+            polyline = AmapLoose.firstText([.polyline, .polylineAlt], in: container)
         }
     }
 

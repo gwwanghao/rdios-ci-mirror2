@@ -2584,6 +2584,10 @@ final class ESP32BLECentral: NSObject {
         input.branchRoadExplicit = false
         // v8：极简地图（只画路线 + 沿途路口交叉带）。
         input.mapMinimal = values.mapMinimal ? 1 : 0
+        // v9：元素位置微调（下标与 hideMask 位一致）。复位包不需要带偏移，
+        // 固件在 reset 标志下会自己清成默认版式，这里照常传全 0 也无害。
+        input.elemDx = values.elemDx.map { NSNumber(value: $0) }
+        input.elemDy = values.elemDy.map { NSNumber(value: $0) }
         do {
             _ = try send(codec.encodeThemeStyle(input))
         } catch {

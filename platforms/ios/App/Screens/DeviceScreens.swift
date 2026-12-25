@@ -232,8 +232,6 @@ private struct AmapMirrorSection: View {
             }
         } header: {
             Text("高德导航投屏")
-        } footer: {
-            Text("仅在 Wi-Fi 通道可用；切回蓝牙会自动关闭，否则画面帧会把蓝牙带宽挤爆。开启后把高德导航画面持续投到圆屏，需安装新版 Moto Notify Bridge 并允许本 App 使用定位，切换到高德时才能继续转发。")
         }
     }
 
@@ -313,17 +311,9 @@ private struct TransportChannelSection: View {
             }
         } header: {
             Text("画面通道")
-        } footer: {
-            Text(footer)
         }
     }
 
-    private var footer: String {
-        guard model.wifiMirrorEnabled else {
-            return "蓝牙通道：码率约 50 KB/s，圆屏不用连任何网络。切到 Wi-Fi 会通过蓝牙把手机热点信息发给圆屏，圆屏重启后自己连上热点，手机不用改网络设置，仍可正常用蜂窝流量导航。"
-        }
-        return "Wi-Fi 通道：热点要开「最大兼容性」（2.4GHz）。关键一步：点了切换之后，立刻切到「设置 → 个人热点」页面停留约 1 分钟、屏幕别锁——iPhone 只有停在这个页面才广播热点名，否则圆屏扫不到它（报 201）。连上后画面走 TCP，手机继续用蜂窝上网；切回蓝牙点上面的按钮即可。"
-    }
 }
 
 private struct DeviceSwipeModePicker: View {
@@ -442,8 +432,6 @@ struct ChannelSettingsView: View {
                     }
                 } header: {
                     Text("蓝牙导航")
-                } footer: {
-                    Text("默认开启，圆屏连上后自动生效：高德一开始导航，圆屏就自己跳到导航页显示转向、距离、剩余时间、路名和限速，不需要在本 App 里搜索目的地再导航，只传导航数据、不传实时画面。需要安装 Moto Notify Bridge 并把本 App 的定位权限设为「始终」，否则切到高德后转发会停。")
                 }
             }
         }
@@ -470,12 +458,6 @@ struct BrightnessSettingsView: View {
                     .tint(Moto.ink)
                     .accessibilityLabel("圆屏亮度")
                     .accessibilityValue("\(model.displayBrightness)%")
-                }
-            } footer: {
-                if !model.deviceReady {
-                    Text("连接圆屏后自动应用。")
-                } else if !model.device.supportsDisplaySettings {
-                    Text("更新圆屏固件后可调节亮度、车速页面和开机画面。")
                 }
             }
 
@@ -540,14 +522,6 @@ struct BrightnessSettingsView: View {
                 }
             } header: {
                 Text("时段调暗")
-            } footer: {
-                if model.nightDimEnabled {
-                    Text(model.isNightWindowActive
-                         ? "当前处于夜间时段，圆屏正以 \(model.nightBrightness)% 亮度运行。"
-                         : "每天 \(timeText(model.nightStartMinutes)) 至 \(timeText(model.nightEndMinutes)) 自动切到夜间亮度。")
-                } else {
-                    Text("开启后，夜间时段自动把圆屏调到更低亮度，白天恢复正常。")
-                }
             }
         }
         .listStyle(.insetGrouped)
@@ -587,20 +561,7 @@ struct HomePagesSettingsView: View {
                 .onMove { source, destination in
                     model.reorderDisplayPages(fromOffsets: source, toOffset: destination)
                 }
-                if !model.displayPages.hidden.contains(.face) {
-                    NavigationLink {
-                        CustomFaceSettingsView(model: model)
-                    } label: {
-                        HStack(spacing: 14) {
-                            MotoRowIcon(systemImage: "face.smiling")
-                            Text("表情视频").foregroundStyle(Moto.ink)
-                            Spacer(minLength: 8)
-                            Text("\(uploadedFaceCount)/3")
-                                .font(.subheadline)
-                                .foregroundStyle(Moto.inkSecondary)
-                        }
-                    }
-                }
+                // 表情页已在圆屏侧下线，这里不再给入口（RoundDisplayPages.retiredPages）。
                 Toggle(isOn: deferred(Binding(
                     get: { model.displaySettingsPageEnabled },
                     set: { model.setDisplaySettingsPageEnabled($0) }
@@ -655,8 +616,6 @@ struct HomePagesSettingsView: View {
                 }
             } header: {
                 Text("首页展示项")
-            } footer: {
-                Text("开启的项目会按顺序出现在圆屏上，左右滑动切换。点右上角「编辑」后可上下拖动调整顺序（导航也能拖动或关闭），排序会同步到圆屏。「设置」控制圆屏是否显示设置页，关闭后圆屏上不再出现该页。「天气」由手机抓取后推送到圆屏（连上推一次，之后每 15 分钟补一次），圆屏点天气图标即可看详情。「车辆信息」把 OBD 读到的转速、车速、水温、电压等显示到圆屏，进入设置页后点「车辆信息」图标即可查看详情，具体显示哪些字段可在「车辆信息」页勾选。「自定义系统图标」与「歌词样式」已分别移到「圆屏」和「音乐设置」里，这里只管圆屏有哪些页、按什么顺序排。")
             }
 
             if !model.deviceReady {
@@ -671,13 +630,6 @@ struct HomePagesSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }
         .environment(\.editMode, $editMode)
-    }
-
-    /// 已上传的自定义表情视频数量，显示在「表情视频」行尾。
-    private var uploadedFaceCount: Int {
-        (0 ..< CustomAssetStore.faceCount)
-            .filter { CustomAssetStore.faceInfo($0) != nil }
-            .count
     }
 
     private func visibleBinding(_ page: RoundDisplayPage) -> Binding<Bool> {
@@ -722,8 +674,6 @@ struct SpeedSettingsView: View {
                 )), supportsOpacity: false)
             } header: {
                 Text("车速页显示")
-            } footer: {
-                Text("低于显示门槛时居中显示当前时间，达到后显示车速；车速达到变色门槛后数字换成所选颜色。需更新圆屏固件。")
             }
         }
         .listStyle(.insetGrouped)
@@ -772,8 +722,6 @@ struct TimeSettingsView: View {
                 ), supportsOpacity: false)
             } header: {
                 Text("车速页时间")
-            } footer: {
-                Text("时间设置为系统级，对所有主题生效。字号 100% 与默认颜色时跟随固件内置样式；设置后立即推送并保存，圆屏重启保留。")
             }
         }
         .listStyle(.insetGrouped)
@@ -803,8 +751,6 @@ struct BootLogoView: View {
                 .pickerStyle(.menu)
             } header: {
                 Text("圆屏开机画面")
-            } footer: {
-                Text("下次开机时显示所选画面。")
             }
         }
         .listStyle(.insetGrouped)
@@ -826,8 +772,6 @@ struct LinkageSettingsView: View {
                 Toggle("消息提醒", isOn: $messageNotificationsEnabled)
             } header: {
                 Text("消息提醒")
-            } footer: {
-                Text("微信、短信与来电横幅转发到圆屏。需要系统通知权限与配套越狱插件。")
             }
 
             Section {
@@ -843,8 +787,6 @@ struct LinkageSettingsView: View {
                 }
             } header: {
                 Text("消息弹窗")
-            } footer: {
-                Text(noticeHoldFooter)
             }
         }
         .listStyle(.insetGrouped)
@@ -853,12 +795,6 @@ struct LinkageSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var noticeHoldFooter: String {
-        if model.deviceReady && !model.device.supportsNoticeHold {
-            return "需更新圆屏固件后才能自定义停留时长。"
-        }
-        return "在圆屏上点一下横幅，或上下滑动，可以提前关闭。"
-    }
 }
 
 /// 12-25（需求 5）：音乐相关的设置原先散在「联动设置」（播放器开关）与「首页
@@ -884,8 +820,6 @@ struct MusicSettingsView: View {
                 }
             } header: {
                 Text("音乐")
-            } footer: {
-                Text("开启后圆屏音乐页显示当前播放器、歌名、封面与歌词，并支持上一首 / 播放 / 下一首；关闭后手机不再读取播放器状态。音乐页本身可以从首页页序里一并关掉，关掉后圆屏不再出现这一页。")
             }
 
             Section {
@@ -901,8 +835,6 @@ struct MusicSettingsView: View {
                             .foregroundStyle(Moto.inkSecondary)
                     }
                 }
-            } footer: {
-                Text("悬浮歌词的字号、颜色与透明度、行间距、倾斜角度都在这页调，保存后立即下发圆屏。")
             }
         }
         .listStyle(.insetGrouped)
@@ -936,8 +868,6 @@ private struct FaceExpressionsView: View {
                 }
             } header: {
                 Text("参与轮播的表情")
-            } footer: {
-                Text("圆屏表情页按上面的顺序自动轮播，每种停留约 6 秒；取消勾选的表情会被跳过，至少保留一种。修改后立即同步到圆屏。")
             }
         }
         .listStyle(.insetGrouped)

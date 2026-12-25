@@ -102,8 +102,6 @@ struct LyricStyleSettingsView: View {
         List {
             Section {
                 preview
-            } footer: {
-                Text("预览按圆屏的比例画的：上边是当前句，下边是下一句。圆屏上歌词跟着播放进度滚动，颜色、字号、倾斜和间距都以这里的设置为准。")
             }
 
             Section {
@@ -116,8 +114,6 @@ struct LyricStyleSettingsView: View {
                 Toggle("显示下一句", isOn: binding(\.showNext))
             } header: {
                 Text("字号与排布")
-            } footer: {
-                Text("圆屏的字形是预先烘进固件的位图字体，只能在这三档里切换；下一句会自动比当前句小一档。")
             }
 
             Section {
@@ -163,8 +159,6 @@ struct LyricStyleSettingsView: View {
                     .foregroundStyle(Moto.inkSecondary)
             } header: {
                 Text("下一句")
-            } footer: {
-                Text("透明度低于 10% 在圆屏上就只剩一层影子了，所以最低给到 10%。")
             }
 
             Section {
@@ -180,19 +174,11 @@ struct LyricStyleSettingsView: View {
                     .foregroundStyle(Moto.inkSecondary)
             } header: {
                 Text("悬浮倾斜")
-            } footer: {
-                Text("整块歌词绕圆心转一点角度，做出悬浮感。超过 12° 外侧的字会压到进度环上，所以上限是 12°。")
             }
 
             Section {
                 Button("恢复默认") {
                     apply(MotoLyricStyle())
-                }
-            } footer: {
-                if !model.deviceReady {
-                    Text("未连接圆屏：连上后会把这份设置自动补发一次。")
-                } else {
-                    Text("修改后立即同步到圆屏；旧固件收到会直接丢掉这条，不会有任何影响。")
                 }
             }
         }

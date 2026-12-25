@@ -1180,6 +1180,14 @@ std::uint8_t ClampLyricOpa(std::uint8_t opa) {
   style.buildings_mode = input.buildingsMode;
   style.branch_road_pct = input.branchRoadPct;
   style.map_minimal = input.mapMinimal;
+  // v9：手机端元素位置微调（下标 = hideMask 位）。缺项按 0，越界钳到 ±80，
+  // 与固件 phone_nav_bridge 的钳位保持一致。
+  for (std::uint8_t i = 0; i < moto::ble::kThemeStyleElementCount; ++i) {
+    const NSInteger dx = i < input.elemDx.count ? input.elemDx[i].integerValue : 0;
+    const NSInteger dy = i < input.elemDy.count ? input.elemDy[i].integerValue : 0;
+    style.elem_dx[i] = static_cast<std::int8_t>(dx < -80 ? -80 : (dx > 80 ? 80 : dx));
+    style.elem_dy[i] = static_cast<std::int8_t>(dy < -80 ? -80 : (dy > 80 ? 80 : dy));
+  }
   return EncodeMessage(static_cast<CodecStorage *>(_storage),
                        moto::ble::Message{style},
                        0, error);

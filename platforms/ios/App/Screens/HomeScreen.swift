@@ -235,12 +235,9 @@ struct HomeScreen: View {
     // MARK: - Home content
 
     private var homeContent: some View {
-        VStack(spacing: 28) {
-            HomeSettingsCards(model: model, present: present)
-            recentSection
-        }
-        .padding(.horizontal, Moto.gutter)
-        .padding(.top, 20)
+        HomeSettingsCards(model: model, present: present)
+            .padding(.horizontal, Moto.gutter)
+            .padding(.top, 20)
     }
 
     @ViewBuilder

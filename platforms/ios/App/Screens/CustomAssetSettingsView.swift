@@ -89,8 +89,6 @@ private struct IconGroupsView: View {
                 }
             } header: {
                 Text("选择一组推送到圆屏")
-            } footer: {
-                Text("最多预上传 3 组，每组为设置、音乐、导航、等待链接、天气、车辆信息六个入口各准备一张图标。选中某组后点「同步」把它推到圆屏；圆屏掉电后仍会保留。")
             }
 
             ForEach(0 ..< CustomAssetStore.groupCount, id: \.self) { group in
@@ -301,8 +299,6 @@ private struct FaceVideosView: View {
                 }
             } header: {
                 Text("表情视频（3 段）")
-            } footer: {
-                Text("上传后固件预制表情将被替换。每段视频不超过 5 秒，可自由选择起点与片段，手机抽帧后发到圆屏循环播放。")
             }
 
             Section {

@@ -39,10 +39,6 @@ struct GatewaySettingsForm: View {
                     Text("高德 Key")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(Moto.ink)
-                    Text("填写高德开放平台的 Web 服务 Key，就能直接搜索地点、规划路线，不需要再部署导航网关。")
-                        .font(.subheadline)
-                        .foregroundStyle(Moto.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.vertical, 4)
             }
@@ -59,8 +55,6 @@ struct GatewaySettingsForm: View {
                     .disabled(model.isUpdatingGateway)
             } header: {
                 Text("Web 服务 Key")
-            } footer: {
-                Text("在 console.amap.com 创建「Web 服务」类型的 Key，直接粘贴到上面即可。")
             }
 
             Section {
@@ -85,8 +79,6 @@ struct GatewaySettingsForm: View {
                     .font(.subheadline)
                     .foregroundStyle(Moto.inkSecondary)
                 }
-            } footer: {
-                Text("测试只检查 Key 是否有效，不会产生导航费用。")
             }
 
             Section {

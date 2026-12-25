@@ -99,11 +99,6 @@ struct HomeSettingsCards: View {
                                   isSelected: model.displayTheme == 20)
                         .accessibilityIdentifier("home-theme-motonav")
                     }
-                    Text("两个选项对应固件两种导航主题：墨黑（0）、MotoNav（20），导航数据与固件共用同一套，差别只在配色与版式。点卡片右侧「设置」可自定义该主题的背景、配色与元素显示。")
-                        .font(.footnote)
-                        .foregroundStyle(Moto.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
                 }
                 .padding(16)
                 .motoCard()
@@ -123,13 +118,6 @@ struct HomeSettingsCards: View {
                             }
                         }
                     }
-                    Text(model.isNavigationActive
-                        ? "高德按所选方式算路。导航中修改会在下一次重新算路时生效。"
-                        : "高德按所选方式算路：驾车含实时路况，步行与骑行按对应速度估算时间。")
-                        .font(.footnote)
-                        .foregroundStyle(Moto.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
                 }
                 .padding(16)
                 .motoCard()
@@ -159,11 +147,6 @@ struct HomeSettingsCards: View {
                              value: vehicleSummary)
                 }
                 .accessibilityIdentifier("vehicle-info-button")
-                Text("手机连 ELM327 蓝牙盒读 OBD-II：转速、水温、电压、故障码、就绪状态与油耗统计都在这里看。要点可以同步到圆屏的「车辆信息」页。")
-                    .font(.footnote)
-                    .foregroundStyle(Moto.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 6)
             }
 
             VStack(alignment: .leading, spacing: 10) {
@@ -185,12 +168,6 @@ struct HomeSettingsCards: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 MotoSectionHeader("隐私")
-                NavigationLink {
-                    DataUseContent()
-                } label: {
-                    entryRow("隐私与数据", systemImage: "hand.raised")
-                }
-                .accessibilityIdentifier("privacy-data-button")
                 entryButtonWithAccessory("定位与蓝牙权限", systemImage: "location") {
                     openSystemSettings()
                 } accessory: {
@@ -431,6 +408,41 @@ struct ThemeStyleValues: Equatable {
     var buildingsMode = 0
     // v8 扩展：极简地图——只画路线与沿途路口交叉带，其余地图要素全关。
     var mapMinimal = false
+    // v9 扩展：导航页元素位置微调。下标与 hideMask 的位一一对应（0 车速、1 路名、
+    // 2 转向箭头、3 剩余里程与红绿灯、4 车道条、5 进度弧／边缘环、6 测速牌、
+    // 7 电量），单位像素、范围 ±80，0 就是固件当前版式的默认位置。
+    var elemDx = ThemeStyleValues.zeroOffsets
+    var elemDy = ThemeStyleValues.zeroOffsets
+
+    static let elementSlotCount = 8
+    static let elementOffsetLimit = 80
+    static let zeroOffsets = [Int](repeating: 0, count: elementSlotCount)
+
+    /// 读本地存档时统一长度与范围，旧档或越界值都不会漏到协议层。
+    static func normalizedOffsets(_ raw: Any?) -> [Int] {
+        var out = zeroOffsets
+        guard let list = raw as? [Int] else { return out }
+        for index in 0 ..< elementSlotCount where index < list.count {
+            out[index] = min(elementOffsetLimit,
+                             max(-elementOffsetLimit, list[index]))
+        }
+        return out
+    }
+
+    /// 是否有元素被挪过位置（决定「恢复默认位置」入口是否出现）。
+    var hasElementOffset: Bool {
+        elemDx.contains { $0 != 0 } || elemDy.contains { $0 != 0 }
+    }
+}
+
+/// 元素位置/显隐的槽位标题，序号即协议里的槽下标。
+enum ThemeElementSlot {
+    static func titles(for theme: Int) -> [String] {
+        var list = ["顶部车速", "路名", "转向箭头", "剩余里程与红绿灯",
+                    "车道条", "进度弧／边缘进度环", "测速牌"]
+        if theme == 20 { list.append("电量") }
+        return list
+    }
 }
 
 /// 车速页时间设置（12-20 起为系统级，不属于任何单个主题）。
@@ -537,6 +549,8 @@ enum ThemeStyleStore {
         value.remainBorder = raw["remainBorder"] as? Int ?? 0
         value.buildingsMode = raw["buildingsMode"] as? Int ?? 0
         value.mapMinimal = raw["mapMinimal"] as? Bool ?? false
+        value.elemDx = ThemeStyleValues.normalizedOffsets(raw["elemDx"])
+        value.elemDy = ThemeStyleValues.normalizedOffsets(raw["elemDy"])
         return value
     }
 
@@ -579,6 +593,8 @@ enum ThemeStyleStore {
             "remainBorder": value.remainBorder,
             "buildingsMode": value.buildingsMode,
             "mapMinimal": value.mapMinimal,
+            "elemDx": value.elemDx,
+            "elemDy": value.elemDy,
         ], forKey: key(theme))
     }
 }
@@ -747,6 +763,7 @@ enum ThemeSettingGroup: String, CaseIterable, Identifiable {
     case maneuver
     case speed
     case visibility
+    case position
     case motonav
 
     var id: String { rawValue }
@@ -760,6 +777,7 @@ enum ThemeSettingGroup: String, CaseIterable, Identifiable {
         case .maneuver: return "转向箭头与剩余里程"
         case .speed: return "车速与字号"
         case .visibility: return "元素显隐"
+        case .position: return "元素位置"
         case .motonav: return "MotoNav 地图配色"
         }
     }
@@ -773,30 +791,11 @@ enum ThemeSettingGroup: String, CaseIterable, Identifiable {
         case .maneuver: return "arrow.turn.up.right"
         case .speed: return "speedometer"
         case .visibility: return "eye"
+        case .position: return "arrow.up.and.down.and.arrow.left.and.right"
         case .motonav: return "map"
         }
     }
 
-    var footer: String {
-        switch self {
-        case .background:
-            return "背景三选一：默认、纯色调色盘或一张照片（等比裁成 466 × 466）。照片约 434 KB，只在点「确认并推送」后才上传。"
-        case .colors:
-            return "颜色留白（0）＝该项跟随固件主题原色；手动选色后固件才用自定义值。改完回上一页点「确认并推送」。"
-        case .marker:
-            return "自车位置箭头：填充色、边框色与边框粗细。边框粗细 0＝默认。"
-        case .arc:
-            return "进度弧从出发时的满弧开始，随剩余路程缩短。位置与线宽 0＝跟随固件默认。"
-        case .maneuver:
-            return "转向图标与剩余里程数字的大小（百分比缩放，100%＝默认）以及剩余里程的文字描边。"
-        case .speed:
-            return "顶部车速与路名的字号、颜色，以及车速文字是否带底色边框。"
-        case .visibility:
-            return "关掉元素只是不画，导航数据照常播报；被隐藏的元素即使已连接也不会占用画面。"
-        case .motonav:
-            return "MotoNav 自带的城市底图配色：陆地面、绿地、水面与路径描边。改完回上一页点「确认并推送」。"
-        }
-    }
 }
 
 /// 主题设置一级页：每个主题一组分类入口（需求 2/3）。页内所有调节都以草稿
@@ -853,8 +852,6 @@ struct ThemeSettingsView: View {
                     .accessibilityIdentifier("theme-style-reset-\(theme)")
                 } header: {
                     Text(ThemeBackgroundStore.title(for: theme))
-                } footer: {
-                    Text("一行一个分类，点进去调。调完回到这一页点底部「确认并推送」才写入圆屏；不确认则圆屏保持原样。")
                 }
             }
 
@@ -879,17 +876,6 @@ struct ThemeSettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(Moto.critical)
                 }
-            } footer: {
-                if !model.deviceReady {
-                    Text("未连接圆屏：改动已经保存在手机里，连上后回到这里确认即可推送。")
-                } else if !model.device.supportsThemeBackground {
-                    Text("当前固件不支持自定义主题，请先更新固件。")
-                } else if model.hasPendingThemeEdits {
-                    Text("有未推送的修改——现在圆屏上还是上一次确认的画面。")
-                        .foregroundStyle(Moto.critical)
-                } else {
-                    Text("配色参数很小，一次推送即可；固件落 NVS，重启仍然生效。")
-                }
             }
         }
         .listStyle(.insetGrouped)
@@ -907,6 +893,12 @@ struct ThemeSettingsView: View {
             let style = model.themeStyleOptions[theme] ?? ThemeStyleValues()
             let hidden = (0 ..< 8).filter { (style.hideMask & (1 << $0)) != 0 }.count
             return hidden == 0 ? nil : "已隐藏 \(hidden) 项"
+        case .position:
+            let style = model.themeStyleOptions[theme] ?? ThemeStyleValues()
+            let moved = (0 ..< ThemeStyleValues.elementSlotCount).filter {
+                style.elemDx[$0] != 0 || style.elemDy[$0] != 0
+            }.count
+            return moved == 0 ? nil : "已调整 \(moved) 项"
         default:
             return nil
         }
@@ -938,8 +930,6 @@ struct ThemeStyleRowsView: View {
                 rows
             } header: {
                 Text(group.title)
-            } footer: {
-                Text(group.footer)
             }
         }
         .listStyle(.insetGrouped)
@@ -971,6 +961,7 @@ struct ThemeStyleRowsView: View {
         case .maneuver: AnyView(maneuverRows(theme, style))
         case .speed: AnyView(speedRows(theme, style))
         case .visibility: AnyView(elementVisibilityRows(theme, style))
+        case .position: AnyView(elementPositionRows(theme, style))
         case .motonav: AnyView(motonavRows(theme, style))
         }
     }
@@ -1109,13 +1100,17 @@ struct ThemeStyleRowsView: View {
     /// 转向箭头与剩余里程：大小（百分比缩放）与剩余里程的文字描边。
     private func maneuverRows(_ theme: Int, _ style: ThemeStyleValues) -> some View {
         VStack(spacing: 8) {
-            sizeRow("转向箭头大小", theme: theme,
-                    value: style.maneuverSize) { value in
-                model.updateThemeStyle(theme: theme, draft: true) { $0.maneuverSize = value }
-            }
-            sizeRow("剩余米数大小", theme: theme,
-                    value: style.remainSize) { value in
-                model.updateThemeStyle(theme: theme, draft: true) { $0.remainSize = value }
+            // 两个百分比调节并排同一行、各占一半宽度：以前上下两行时「默认」和
+            // 「120%」字数不同，标题宽度跟着变，两个步进器看着就是错开的。
+            HStack(alignment: .center, spacing: 16) {
+                sizeRow("转向箭头大小", theme: theme, value: style.maneuverSize,
+                        compact: true) { value in
+                    model.updateThemeStyle(theme: theme, draft: true) { $0.maneuverSize = value }
+                }
+                sizeRow("剩余米数大小", theme: theme, value: style.remainSize,
+                        compact: true) { value in
+                    model.updateThemeStyle(theme: theme, draft: true) { $0.remainSize = value }
+                }
             }
             pxRow("剩余米数边框粗细", theme: theme,
                   value: style.remainBorderPx, defaultText: "默认",
@@ -1191,6 +1186,85 @@ struct ThemeStyleRowsView: View {
         .font(.subheadline)
     }
 
+    /// 各导航元素的位置微调（12-25 需求 6）：只列当前主题真的会画出来的元素，
+    /// 左右/上下各一个 ±80 像素步进器，0 = 固件默认位置。调整只写草稿，
+    /// 靠主题设置一级页的「确认并推送」下发；「恢复默认」由同页整主题复位承担，
+    /// 这里再给单元素和整组各一个就地复位入口。
+    private func elementPositionRows(_ theme: Int,
+                                     _ style: ThemeStyleValues) -> some View {
+        let titles = ThemeElementSlot.titles(for: theme)
+        return VStack(alignment: .leading, spacing: 16) {
+            ForEach(0 ..< titles.count, id: \.self) { slot in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(titles[slot])
+                            .font(.subheadline)
+                            .foregroundStyle(Moto.ink)
+                        Spacer()
+                        if style.elemDx[slot] != 0 || style.elemDy[slot] != 0 {
+                            Button("复位") {
+                                model.updateThemeStyle(theme: theme, draft: true) {
+                                    $0.elemDx[slot] = 0
+                                    $0.elemDy[slot] = 0
+                                }
+                            }
+                            .font(.caption)
+                            .accessibilityIdentifier("theme-elem-reset-\(theme)-\(slot)")
+                        }
+                    }
+                    HStack(alignment: .center, spacing: 16) {
+                        offsetRow("左右", theme: theme, slot: slot,
+                                  vertical: false, style: style)
+                        offsetRow("上下", theme: theme, slot: slot,
+                                  vertical: true, style: style)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            if style.hasElementOffset {
+                Button("全部恢复默认位置") {
+                    model.updateThemeStyle(theme: theme, draft: true) {
+                        $0.elemDx = ThemeStyleValues.zeroOffsets
+                        $0.elemDy = ThemeStyleValues.zeroOffsets
+                    }
+                }
+                .font(.subheadline)
+                .accessibilityIdentifier("theme-elem-reset-all-\(theme)")
+            }
+        }
+    }
+
+    /// 单轴位置步进器：步长 2 像素，满偏 ±80；0 显示为「默认」。
+    private func offsetRow(_ title: String, theme: Int, slot: Int,
+                           vertical: Bool,
+                           style: ThemeStyleValues) -> some View {
+        let limit = ThemeStyleValues.elementOffsetLimit
+        let value = vertical ? style.elemDy[slot] : style.elemDx[slot]
+        return Stepper(value: Binding(
+            get: { value },
+            set: { newValue in
+                let clamped = min(limit, max(-limit, newValue))
+                model.updateThemeStyle(theme: theme, draft: true) {
+                    if vertical { $0.elemDy[slot] = clamped }
+                    else { $0.elemDx[slot] = clamped }
+                }
+            }
+        ), in: -limit ... limit, step: 2) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.caption)
+                    .lineLimit(1)
+                Text(value == 0 ? "默认" : "\(value) px")
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(Moto.ink)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityIdentifier(
+            "theme-elem-\(theme)-\(slot)-\(vertical ? "y" : "x")")
+    }
+
     /// MotoNav 专属的城市底图配色。
     private func motonavRows(_ theme: Int, _ style: ThemeStyleValues) -> some View {
         VStack(spacing: 8) {
@@ -1223,14 +1297,31 @@ struct ThemeStyleRowsView: View {
     }
 
     /// 百分比缩放行：0 显示为「默认」，其余显示百分数。
+    /// compact 用于同一行并排放两个：标题在上、数值在下并撑满半宽，
+    /// 这样两个步进器的位置只由外层布局决定，不会随数值字数漂移。
     private func sizeRow(_ title: String, theme: Int, value: Int,
+                         compact: Bool = false,
                          set: @escaping (Int) -> Void) -> some View {
         Stepper(value: Binding(
             get: { value == 0 ? 100 : value },
             set: { newValue in set(newValue == 100 ? 0 : newValue) }
         ), in: 50 ... 200, step: 10) {
-            Text("\(title) \(value == 0 ? "默认" : "\(value)%")")
-                .font(.subheadline)
+            if compact {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text(value == 0 ? "默认" : "\(value)%")
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(Moto.ink)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text("\(title) \(value == 0 ? "默认" : "\(value)%")")
+                    .font(.subheadline)
+            }
         }
     }
 
@@ -1289,8 +1380,6 @@ struct MapDisplaySettingsView: View {
                 .accessibilityIdentifier("map-minimal-toggle")
             } header: {
                 Text("导航地图")
-            } footer: {
-                Text("极简地图只保留导航路线和沿途路口伸出来的一小截街道，建筑、绿地水面、远端路网与路名都不画；适合只想看「路怎么走」的场景。")
             }
         }
         .listStyle(.insetGrouped)

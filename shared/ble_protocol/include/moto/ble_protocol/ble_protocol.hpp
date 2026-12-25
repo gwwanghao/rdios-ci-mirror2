@@ -1530,6 +1530,10 @@ constexpr std::uint8_t kThemeSpeedBorderFlag = 1U << 0U;
 constexpr std::uint8_t kThemeStyleResetFlag = 1U << 1U;
 // v7：branch_road_pct 为显式设置值（0..100）而非「跟随默认 100%」。
 constexpr std::uint8_t kThemeStyleBranchRoadSetFlag = 1U << 2U;
+// v9：导航页元素位置微调的槽位数，序号与 hide_mask 的位一一对应：
+// 0 车速、1 路名、2 转向箭头、3 剩余里程与红绿灯、4 车道条、
+// 5 进度弧／边缘环、6 测速牌、7 电量（仅 MotoNav）。
+constexpr std::uint8_t kThemeStyleElementCount = 8U;
 
 struct ThemeStyle {
   std::uint8_t theme = 0;
@@ -1597,6 +1601,18 @@ struct ThemeStyle {
   // map_minimal: 0 = 正常地图（默认），1 = 只画路线与沿途路口交叉带，
   //              不画水面/绿地/建筑/背景路网与路名。
   std::uint8_t map_minimal = 0;
+  // v9 扩展（包尾，16 字节）：导航页元素位置微调，单位像素、有符号，
+  // 0 = 固件默认位置。槽位含义见 kThemeStyleElementCount 注释，范围 ±80。
+  std::int8_t elem_dx[kThemeStyleElementCount] = {};
+  std::int8_t elem_dy[kThemeStyleElementCount] = {};
+  bool element_offsets_equal(const ThemeStyle& rhs) const noexcept {
+    for (std::uint8_t i = 0; i < kThemeStyleElementCount; ++i) {
+      if (elem_dx[i] != rhs.elem_dx[i] || elem_dy[i] != rhs.elem_dy[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
   bool operator==(const ThemeStyle& rhs) const noexcept {
     return theme == rhs.theme && flags == rhs.flags &&
            position_border_px == rhs.position_border_px &&
@@ -1628,7 +1644,7 @@ struct ThemeStyle {
            network_mode == rhs.network_mode &&
            buildings_mode == rhs.buildings_mode &&
            branch_road_pct == rhs.branch_road_pct &&
-           map_minimal == rhs.map_minimal;
+           map_minimal == rhs.map_minimal && element_offsets_equal(rhs);
   }
 };
 
