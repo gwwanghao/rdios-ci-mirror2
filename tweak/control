@@ -1,0 +1,9 @@
+Package: com.example.motonotifybridge
+Name: Moto Notify Bridge
+Version: 1.4.0
+Architecture: iphoneos-arm64
+Description: 把 iPhone 系统通知横幅与来电状态（含应用图标）转发给 MotoGPS 圆屏；抓取高德（含 CarPlay）导航指引与实时画面，经回环 TCP（127.0.0.1:47823）交给 App 投屏——绕开沙盒对跨域偏好的写入限制。
+Maintainer: MotoGPS
+Author: MotoGPS
+Section: Tweaks
+Depends: firmware (>= 15.0), ellekit | mobilesubstrate

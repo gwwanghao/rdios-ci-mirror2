@@ -1,0 +1,50 @@
+name: Tweak Build
+run-name: Tweak Build ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tweak/**'
+      - '.github/workflows/tweak-build.yml'
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Theos dependencies
+        run: |
+          brew install ldid dpkg make
+          git clone --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth=1 https://github.com/theos/sdks.git /tmp/theos-sdks
+          chmod +x "$HOME/theos/bin/update-theos"
+          THEOS="$HOME/theos" "$HOME/theos/bin/update-theos"
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://raw.githubusercontent.com/theos/dm.pl/master/dm.pl \
+            -o "$HOME/bin/dm.pl"
+          chmod +x "$HOME/bin/dm.pl"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Select iOS SDK
+        run: |
+          SDK=$(ls /tmp/theos-sdks | grep -E '^iPhoneOS1[5-9]' | sort -V | tail -1)
+          echo "Using $SDK"
+          mkdir -p "$HOME/theos/sdks"
+          cp -R /tmp/theos-sdks/* "$HOME/theos/sdks/"
+
+      - name: Build rootless deb
+        run: |
+          export THEOS="$HOME/theos"
+          make -C tweak clean package FINALPACKAGE=1 \
+            TARGET=iphone:clang:latest:15.0
+
+      - name: Upload deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: moto-notify-bridge-deb
+          path: |
+            tweak/.theos/__artifacts__/*.deb
+            tweak/packages/*.deb
+          if-no-files-found: error

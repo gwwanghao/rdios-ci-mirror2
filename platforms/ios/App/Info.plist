@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>roundDisplay</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>org.example.motogps</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>motogps</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>MOTOGPSAmapKey</key>
+	<string>00000000000000000000000000000000</string>
+	<key>MOTOGPSGatewayBaseURL</key>
+	<string>https://example.invalid/moto-gps/api/</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>192.168.42.1</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>roundDisplay 需要读取并控制 Apple Music 播放，以便在车把圆屏上切歌和暂停。</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>roundDisplay 使用蓝牙连接车把圆屏和 DJI 运动相机。</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_motonav._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>roundDisplay 使用相机的 Wi-Fi 热点控制 Insta360 运动相机，并在开启画面直传时连接圆屏热点发送导航画面。</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>导航开始后，roundDisplay 需要在锁屏或切换应用时继续更新行车位置。</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>roundDisplay 需要定位来规划路线并更新行车位置。</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>bluetooth-central</string>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

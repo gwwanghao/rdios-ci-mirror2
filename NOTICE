@@ -1,0 +1,2 @@
+roundDisplay for Waveshare ESP32-S3-Touch-AMOLED-1.75C.
+License texts are maintained in the upstream repository; this build repo ships placeholders so the Xcode resource phase resolves.

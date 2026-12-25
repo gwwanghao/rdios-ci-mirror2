@@ -1,0 +1,178 @@
+name: MotoGPS
+
+options:
+  bundleIdPrefix: org.example
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "14.2"
+  createIntermediateGroups: true
+
+packages:
+  MotoNavigationCore:
+    path: .
+
+targets:
+  MotoGPS:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+          - MotoGPS.entitlements
+      - path: ../../shared/ble_protocol/src/ble_protocol.cpp
+      - path: ../../shared/coordinates/coordinates.cpp
+      - path: ../../shared/nav_core/nav_core.cpp
+      - path: ../../shared/nav_app/nav_app.cpp
+      - path: ../../shared/protocol/fixtures/ble-navigation-v1.golden.txt
+        buildPhase: resources
+      - path: ../../shared/offline_map/shaanxi-v1.sqlite
+        buildPhase: resources
+      - path: ../../shared/offline_map/xian-sat-v1.sqlite
+        buildPhase: resources
+      - path: ../../shared/offline_map/xian-water-v1.sqlite
+        buildPhase: resources
+      - path: ../../NOTICE
+        buildPhase: resources
+      - path: ../../LICENSE.md
+        buildPhase: resources
+      - path: ../../THIRD_PARTY_NOTICES.md
+        buildPhase: resources
+    dependencies:
+      - package: MotoNavigationCore
+        product: MotoNavigationCore
+      - sdk: libsqlite3.tbd
+      - target: MotoGPSWidgets
+        embed: true
+        codeSign: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: roundDisplay
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        NSLocationWhenInUseUsageDescription: roundDisplay 需要定位来规划路线并更新行车位置。
+        NSLocationAlwaysAndWhenInUseUsageDescription: 导航开始后，roundDisplay 需要在锁屏或切换应用时继续更新行车位置。
+        NSBluetoothAlwaysUsageDescription: roundDisplay 使用蓝牙连接车把圆屏和 DJI 运动相机。
+        NSLocalNetworkUsageDescription: roundDisplay 使用相机的 Wi-Fi 热点控制 Insta360 运动相机，并在开启画面直传时连接圆屏热点发送导航画面。
+        NSBonjourServices:
+          - _motonav._tcp
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            "192.168.42.1":
+              NSExceptionAllowsInsecureHTTPLoads: true
+        NSAppleMusicUsageDescription: roundDisplay 需要读取并控制 Apple Music 播放，以便在车把圆屏上切歌和暂停。
+        UIBackgroundModes:
+          - location
+          - bluetooth-central
+        MOTOGPSGatewayBaseURL: https://example.invalid/moto-gps/api/
+        MOTOGPSAmapKey: 00000000000000000000000000000000
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        CFBundleURLTypes:
+          - CFBundleURLName: org.example.motogps
+            CFBundleURLSchemes:
+              - motogps
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    entitlements:
+      path: App/MotoGPS.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.motogps
+        PRODUCT_NAME: rounddisplay
+        PRODUCT_MODULE_NAME: MOTO_GPS
+        MARKETING_VERSION: 0.4.2
+        CURRENT_PROJECT_VERSION: 125
+        SWIFT_VERSION: 5.0
+        SWIFT_STRICT_CONCURRENCY: targeted
+        SWIFT_OBJC_BRIDGING_HEADER: App/MotoGPS-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/../../shared/ble_protocol/include
+          - $(SRCROOT)/../../shared/coordinates/include
+          - $(SRCROOT)/../../shared
+          - $(SRCROOT)/../../shared/nav_app/include
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        CLANG_CXX_LIBRARY: libc++
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        TARGETED_DEVICE_FAMILY: "1"
+
+  MotoGPSWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: roundDisplay
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widgets/MotoGPSWidgets.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.motogps.widgets
+        PRODUCT_NAME: MotoGPSWidgets
+        MARKETING_VERSION: 0.4.2
+        CURRENT_PROJECT_VERSION: 125
+        SWIFT_VERSION: 5.0
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+
+  MotoGPSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: MotoGPS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.motogps.uitests
+        SWIFT_VERSION: 5.0
+        TEST_TARGET_NAME: MotoGPS
+        GENERATE_INFOPLIST_FILE: YES
+
+  MotoGPSUnitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AppTests
+    dependencies:
+      - target: MotoGPS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.motogps.unittests
+        SWIFT_VERSION: 5.0
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/rounddisplay.app/rounddisplay
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  MotoGPS:
+    build:
+      targets:
+        MotoGPS: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+    test:
+      config: Debug
+      targets:
+        - MotoGPSUnitTests
+        - MotoGPSUITests

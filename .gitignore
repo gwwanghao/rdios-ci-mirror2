@@ -1,0 +1,7 @@
+dist/
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+node_modules/

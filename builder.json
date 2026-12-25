@@ -1,0 +1,26 @@
+{
+  "project": "roundDisplay",
+  "platform": "ios",
+  "github": {
+    "owner": "gwwanghao",
+    "repo": "rounddisplay-ios"
+  },
+  "provider": "github",
+  "codemagic": {},
+  "bitrise": {},
+  "ios": {
+    "path": "platforms/ios",
+    "scheme": "MotoGPS",
+    "configuration": "Release",
+    "runner": "macos-latest",
+    "extensions": [
+      "org.example.motogps.widgets"
+    ]
+  },
+  "flutter": {
+    "watch": {}
+  },
+  "reactNative": {},
+  "kmp": {},
+  "mobai": {}
+}
